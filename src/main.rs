@@ -28,7 +28,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             SocketAddr::from_str("[::]:43353").unwrap(),
             cert_path,
             cert_key_path,
-        );
+        )
+        .inspect_err(|err| tracing::error!("failed to run server: {}", err))
+        .unwrap();
+
+        server.listen().await;
     });
 
     Ok(())

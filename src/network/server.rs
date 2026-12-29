@@ -12,17 +12,17 @@ use quinn::{
     rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
 };
 use raum_network::channels::{event::EventChannel, rpc::RpcChannel};
-use tokio::spawn;
+use tokio::{spawn, sync::mpsc};
 
 use crate::network::{
-    client::{Client, ClientId},
+    client::{Client, ClientHandle, ClientId},
     error::{HandshakeError, ServerError},
 };
 
 pub struct Server {
     endpoint: Endpoint,
     client_index: AtomicU64,
-    clients: Arc<DashMap<ClientId, Client>>,
+    clients: Arc<DashMap<ClientId, ClientHandle>>,
 }
 
 impl Server {
@@ -52,13 +52,30 @@ impl Server {
                 continue;
             };
 
+            tracing::debug!(
+                "accepted incoming connection from {}",
+                incoming.remote_address()
+            );
+
             let clients = self.clients.clone();
             let id = ClientId(self.client_index.fetch_add(1, Ordering::Relaxed) as u32);
+
+            tracing::debug!(
+                "created client id ({:?}) for {}",
+                id,
+                incoming.remote_address()
+            );
 
             spawn(async move {
                 match accept_incoming(id, incoming).await {
                     Ok(client) => {
-                        clients.insert(id, client);
+                        let (tx, rx) = mpsc::channel(256);
+
+                        let handle = client.handle(tx);
+
+                        clients.insert(id, handle);
+
+                        spawn(client.run(rx));
                     }
 
                     Err(err) => {
@@ -75,18 +92,17 @@ async fn accept_incoming(id: ClientId, incoming: Incoming) -> Result<Client, Han
         .await
         .map_err(|err| HandshakeError::ConnectionError(err))?;
 
+    tracing::debug!("waiting for rpc channel");
     let rpc_channel = RpcChannel::accept(&connection)
         .await
         .map_err(|err| HandshakeError::RpcChannel(err))?;
 
+    tracing::debug!("opening event channel");
     let event_channel = EventChannel::open(&connection)
         .await
         .map_err(|err| HandshakeError::EventChannel(err))?;
 
-    Ok(Client {
-        id,
-        connection,
-        rpc_channel,
-        event_channel,
-    })
+    tracing::debug!("client opened successfully");
+
+    Ok(Client::new(id, connection, rpc_channel, event_channel))
 }
