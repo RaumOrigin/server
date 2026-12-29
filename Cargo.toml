@@ -1,0 +1,19 @@
+[package]
+name = "raum-server"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+raum-core = { git = "https://github.com/RaumOrigin/core", version = "0.1.0" }
+raum-network = { git = "https://github.com/RaumOrigin/network", version = "0.1.0" }
+
+quinn = "0.11.12"
+tokio = { version = "1.55.1", no-default-features = true, features = ["rt-multi-thread", "net", "macros"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+thiserror = "2.0.27"
+dashmap = "6.2.1"
+
+[workspace]
+members = ["xtask"]
+resolver = "3"

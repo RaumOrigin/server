@@ -1,0 +1,8 @@
+/target
+
+.env
+
+certificates
+*.key
+*.crt
+*.der
