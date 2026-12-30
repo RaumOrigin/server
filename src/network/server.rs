@@ -1,22 +1,14 @@
-use std::{
-    net::SocketAddr,
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-    },
-};
+use std::{net::SocketAddr, path::PathBuf, sync::Arc};
 
 use dashmap::DashMap;
-use quinn::{
-    Endpoint, Incoming, ServerConfig,
-    rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
-};
+use quinn::{Endpoint, Incoming};
 use raum_network::channels::{event::EventChannel, rpc::RpcChannel};
 use tokio::{spawn, sync::mpsc};
 
 use crate::network::{
     client::{Client, ClientHandle, ClientId},
     error::{HandshakeError, ServerError},
+    tls::get_server_config,
 };
 
 pub struct Server {
@@ -27,15 +19,10 @@ pub struct Server {
 impl Server {
     pub fn open(
         addr: SocketAddr,
-        cert_path: String,
-        cert_key_path: String,
+        tls_cert_path: PathBuf,
+        tls_key_path: PathBuf,
     ) -> Result<Self, ServerError> {
-        let cert =
-            CertificateDer::from_pem_file(cert_path).map_err(|err| ServerError::FailedCert(err))?;
-        let key = PrivateKeyDer::from_pem_file(cert_key_path)
-            .map_err(|err| ServerError::FailedPrivateKey(err))?;
-        let config = ServerConfig::with_single_cert(vec![cert], key)
-            .map_err(|err| ServerError::TlsError(err))?;
+        let config = get_server_config(tls_cert_path, tls_key_path)?;
         let endpoint = Endpoint::server(config, addr).map_err(|err| ServerError::Endpoint(err))?;
 
         Ok(Server {

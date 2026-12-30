@@ -1,16 +1,26 @@
+use std::path::PathBuf;
+
 use raum_network::error::TransportError;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
 pub enum ServerError {
-    #[error("failed to get certificate: {0}")]
-    FailedCert(quinn::rustls::pki_types::pem::Error),
-    #[error("failed to get key: {0}")]
-    FailedPrivateKey(quinn::rustls::pki_types::pem::Error),
-    #[error("failed tls: {0}")]
-    TlsError(quinn::rustls::Error),
+    #[error("failed to read certificate `{path}`: {source}")]
+    Certificate {
+        path: PathBuf,
+        #[source]
+        source: quinn::rustls::pki_types::pem::Error,
+    },
+    #[error("failed to read private key `{path}`: {source}")]
+    PrivateKey {
+        path: PathBuf,
+        #[source]
+        source: quinn::rustls::pki_types::pem::Error,
+    },
+    #[error("failed to configure tls: {0}")]
+    Tls(#[from] quinn::rustls::Error),
     #[error("failed to open endpoint: {0}")]
-    Endpoint(std::io::Error),
+    Endpoint(#[from] std::io::Error),
 }
 
 #[derive(Error, Debug)]
