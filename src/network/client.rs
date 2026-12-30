@@ -1,3 +1,5 @@
+use std::fmt::{self, Display, Formatter};
+
 use quinn::{Connection, SendStream};
 use raum_network::channels::{event::EventChannel, rpc::RpcChannel};
 use tokio::{
@@ -7,8 +9,20 @@ use tokio::{
 
 use crate::message::Message;
 
-#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
-pub struct ClientId(pub u32);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ClientId(u64);
+
+impl ClientId {
+    pub fn rand() -> Self {
+        Self(rand::random())
+    }
+}
+
+impl Display for ClientId {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{:016x}", self.0)
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct ClientHandle {
@@ -17,7 +31,7 @@ pub struct ClientHandle {
 }
 
 pub struct Client {
-    id: ClientId,
+    pub id: ClientId,
     connection: Connection,
     rpc_channel: RpcChannel,
     event_channel: EventChannel<SendStream>,

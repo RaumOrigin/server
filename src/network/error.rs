@@ -1,3 +1,4 @@
+use raum_network::error::TransportError;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -17,7 +18,7 @@ pub enum HandshakeError {
     #[error("failed to connect: {0}")]
     ConnectionError(quinn::ConnectionError),
     #[error("failed to accept rpc channel: {0}")]
-    RpcChannel(quinn::ConnectionError),
+    RpcChannel(TransportError),
     #[error("failed to open event channel: {0}")]
-    EventChannel(quinn::ConnectionError),
+    EventChannel(TransportError),
 }

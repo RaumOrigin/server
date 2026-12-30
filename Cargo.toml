@@ -13,6 +13,7 @@ tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 thiserror = "2.0.27"
 dashmap = "6.2.1"
+rand = "0.10.5"
 
 [workspace]
 members = ["xtask"]

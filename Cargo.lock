@@ -1290,7 +1290,7 @@ dependencies = [
 [[package]]
 name = "raum-network"
 version = "0.1.0"
-source = "git+https://github.com/RaumOrigin/network#92ca95f4da077f74d3c4533c77533e00dbfcef3d"
+source = "git+https://github.com/RaumOrigin/network#aa5e3bd73fe229511e599930d546956e5eeb4278"
 dependencies = [
  "postcard",
  "quinn",
@@ -1305,6 +1305,7 @@ version = "0.1.0"
 dependencies = [
  "dashmap",
  "quinn",
+ "rand",
  "raum-core",
  "raum-network",
  "thiserror",

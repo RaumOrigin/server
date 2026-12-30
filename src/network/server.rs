@@ -21,7 +21,6 @@ use crate::network::{
 
 pub struct Server {
     endpoint: Endpoint,
-    client_index: AtomicU64,
     clients: Arc<DashMap<ClientId, ClientHandle>>,
 }
 
@@ -41,7 +40,6 @@ impl Server {
 
         Ok(Server {
             endpoint,
-            client_index: AtomicU64::new(0),
             clients: Arc::new(DashMap::new()),
         })
     }
@@ -58,22 +56,15 @@ impl Server {
             );
 
             let clients = self.clients.clone();
-            let id = ClientId(self.client_index.fetch_add(1, Ordering::Relaxed) as u32);
-
-            tracing::debug!(
-                "created client id ({:?}) for {}",
-                id,
-                incoming.remote_address()
-            );
 
             spawn(async move {
-                match accept_incoming(id, incoming).await {
+                match accept_incoming(incoming).await {
                     Ok(client) => {
                         let (tx, rx) = mpsc::channel(256);
 
                         let handle = client.handle(tx);
 
-                        clients.insert(id, handle);
+                        clients.insert(client.id, handle);
 
                         spawn(client.run(rx));
                     }
@@ -87,7 +78,7 @@ impl Server {
     }
 }
 
-async fn accept_incoming(id: ClientId, incoming: Incoming) -> Result<Client, HandshakeError> {
+async fn accept_incoming(incoming: Incoming) -> Result<Client, HandshakeError> {
     let connection = incoming
         .await
         .map_err(|err| HandshakeError::ConnectionError(err))?;
@@ -102,7 +93,13 @@ async fn accept_incoming(id: ClientId, incoming: Incoming) -> Result<Client, Han
         .await
         .map_err(|err| HandshakeError::EventChannel(err))?;
 
-    tracing::debug!("client opened successfully");
+    let client_id = ClientId::rand();
+    tracing::debug!("client({}) connected", client_id);
 
-    Ok(Client::new(id, connection, rpc_channel, event_channel))
+    Ok(Client::new(
+        ClientId::rand(),
+        connection,
+        rpc_channel,
+        event_channel,
+    ))
 }
