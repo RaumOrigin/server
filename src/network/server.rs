@@ -93,13 +93,8 @@ async fn accept_incoming(incoming: Incoming) -> Result<Client, HandshakeError> {
         .await
         .map_err(|err| HandshakeError::EventChannel(err))?;
 
-    let client_id = ClientId::rand();
-    tracing::debug!("client({}) connected", client_id);
+    let id = ClientId::rand();
+    tracing::debug!("client({}) connected", id);
 
-    Ok(Client::new(
-        ClientId::rand(),
-        connection,
-        rpc_channel,
-        event_channel,
-    ))
+    Ok(Client::new(id, connection, rpc_channel, event_channel))
 }
